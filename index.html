@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QlikSense — Zero to Hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#eef2f4;
+    --panel:#ffffff;
+    --panel-line:#dde4e8;
+    --ink:#0f232b;
+    --ink-soft:#4d6470;
+    --navbar:#0a1f27;
+    --navbar-line:#173743;
+    --mastered:#159a72;
+    --mastered-soft:#e2f5ee;
+    --active:#1c6e8c;
+    --active-soft:#e4f1f6;
+    --locked-line:#c3cdd2;
+    --easy:#3672c9;
+    --easy-soft:#e6eefb;
+    --medium:#c9821f;
+    --medium-soft:#faeedb;
+    --hard:#c14536;
+    --hard-soft:#fae4e1;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(15,35,43,.06), 0 8px 24px -12px rgba(15,35,43,.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif; margin:0; letter-spacing:-0.01em;}
+  code, .mono{font-family:'JetBrains Mono', monospace;}
+  button{font-family:inherit; cursor:pointer;}
+  ::selection{background:var(--mastered); color:#fff;}
+
+  /* ===== NAVBAR ===== */
+  .navbar{
+    background:var(--navbar);
+    border-bottom:1px solid var(--navbar-line);
+    color:#f2f6f7;
+    padding:18px 28px 16px;
+  }
+  .navbar-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:8px;
+    background:linear-gradient(135deg, var(--mastered), var(--active));
+    display:grid; place-items:center;
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:18px; height:18px;}
+  .brand-text h1{font-size:19px; color:#fff; font-weight:700;}
+  .brand-text p{margin:1px 0 0; font-size:12px; color:#8fb0bb; font-family:'JetBrains Mono',monospace;}
+
+  .kpi-strip{display:flex; gap:10px; flex-wrap:wrap;}
+  .kpi-chip{
+    background:#0f2831;
+    border:1px solid var(--navbar-line);
+    border-radius:8px;
+    padding:7px 12px;
+    min-width:78px;
+  }
+  .kpi-chip .n{font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:600; color:#fff; display:block; line-height:1.1;}
+  .kpi-chip .l{font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:#8fb0bb; display:block; margin-top:2px;}
+  .kpi-chip.easy .n{color:#7fb3f0;}
+  .kpi-chip.medium .n{color:#f0c27f;}
+  .kpi-chip.hard .n{color:#f0928a;}
+  .kpi-chip.total .n{color:#5fd8ac;}
+
+  /* Zero-to-hero meter */
+  .hero-meter{margin-top:16px;}
+  .hero-meter-labels{
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px; letter-spacing:.04em; text-transform:uppercase;
+    color:#6f929e; margin-bottom:6px;
+  }
+  .hero-meter-labels span.hit{color:#5fd8ac; font-weight:600;}
+  .hero-meter-track{
+    position:relative;
+    height:10px;
+    background:#0f2831;
+    border:1px solid var(--navbar-line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .hero-meter-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--active), var(--mastered));
+    width:0%;
+    transition:width .5s ease;
+    border-radius:6px 0 0 6px;
+  }
+  .hero-meter-ticks{position:absolute; inset:0; display:flex;}
+  .hero-meter-ticks i{flex:1; border-right:1px solid rgba(255,255,255,.14);}
+  .hero-meter-ticks i:last-child{border-right:none;}
+
+  /* ===== LAYOUT ===== */
+  .layout{
+    display:grid;
+    grid-template-columns:302px 1fr;
+    gap:20px;
+    max-width:1320px;
+    margin:0 auto;
+    padding:22px 24px 60px;
+    align-items:start;
+  }
+
+  /* ===== SIDEBAR / FILTER PANE ===== */
+  .sidebar{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    position:sticky;
+    top:16px;
+    overflow:hidden;
+  }
+  .sidebar-head{
+    padding:14px 16px 12px;
+    border-bottom:1px solid var(--panel-line);
+  }
+  .sidebar-head .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--ink-soft);
+  }
+  .level-filters{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+  .level-filters button{
+    border:1px solid var(--panel-line);
+    background:#fff;
+    border-radius:20px;
+    font-size:11.5px;
+    padding:5px 10px;
+    color:var(--ink-soft);
+    font-weight:600;
+  }
+  .level-filters button.on{
+    background:var(--ink);
+    color:#fff;
+    border-color:var(--ink);
+  }
+  .topic-groups{max-height:calc(100vh - 220px); overflow-y:auto;}
+  .topic-group-head{
+    padding:11px 16px 6px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:.07em; text-transform:uppercase;
+    color:var(--ink-soft);
+    display:flex; justify-content:space-between; align-items:center;
+    position:sticky; top:0; background:var(--panel); z-index:1;
+  }
+  .topic-group-head b{color:var(--ink); font-weight:700;}
+  .topic-item{
+    width:100%;
+    display:flex; align-items:center; gap:10px;
+    padding:9px 16px;
+    border:none; border-left:3px solid transparent;
+    background:transparent;
+    text-align:left;
+    font-size:13.3px;
+    color:var(--ink);
+    border-bottom:1px solid #f0f3f4;
+  }
+  .topic-item:hover{background:#f5f8f9;}
+  .topic-item.active{
+    background:var(--active-soft);
+    border-left-color:var(--active);
+    font-weight:600;
+  }
+  .topic-item.mastered{
+    background:var(--mastered-soft);
+  }
+  .topic-item.mastered .status-dot{
+    background:var(--mastered);
+    border-color:var(--mastered);
+  }
+  .topic-item.mastered .status-dot svg{opacity:1;}
+  .status-dot{
+    width:17px; height:17px; border-radius:50%;
+    border:2px solid var(--locked-line);
+    flex-shrink:0;
+    display:grid; place-items:center;
+    background:#fff;
+  }
+  .status-dot svg{width:9px; height:9px; opacity:0; stroke:#fff; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round;}
+  .topic-item .t-title{flex:1; line-height:1.3;}
+  .diff-dot{width:7px; height:7px; border-radius:50%; flex-shrink:0;}
+  .diff-dot.easy{background:var(--easy);}
+  .diff-dot.medium{background:var(--medium);}
+  .diff-dot.hard{background:var(--hard);}
+  .sidebar-foot{
+    padding:11px 16px;
+    border-top:1px solid var(--panel-line);
+  }
+  .reset-btn{
+    width:100%;
+    background:#fff;
+    border:1px solid var(--panel-line);
+    color:var(--ink-soft);
+    border-radius:7px;
+    padding:8px;
+    font-size:12px;
+    font-weight:600;
+  }
+  .reset-btn:hover{border-color:var(--hard); color:var(--hard);}
+
+  /* ===== MAIN / SHEET ===== */
+  .sheet{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .sheet-header{
+    padding:22px 26px 18px;
+    border-bottom:1px solid var(--panel-line);
+    background:linear-gradient(180deg, #fbfcfd, #ffffff);
+  }
+  .sheet-header .eyebrow-row{
+    display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;
+  }
+  .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase;
+    padding:3px 9px; border-radius:5px;
+  }
+  .badge.easy{background:var(--easy-soft); color:var(--easy);}
+  .badge.medium{background:var(--medium-soft); color:var(--medium);}
+  .badge.hard{background:var(--hard-soft); color:var(--hard);}
+  .badge.pos{
+    background:#f0f3f4; color:var(--ink-soft);
+  }
+  .sheet-header h2{font-size:25px; margin-bottom:6px;}
+  .sheet-header .tagline{color:var(--ink-soft); font-size:14.5px; line-height:1.5; max-width:70ch;}
+
+  .card{padding:22px 26px; border-bottom:1px solid var(--panel-line);}
+  .card:last-of-type{border-bottom:none;}
+  .card-label{
+    display:flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:.07em; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:14px;
+  }
+  .card-label .dash{width:14px; height:2px; background:var(--locked-line);}
+  .card-label.concept .dash{background:var(--active);}
+  .card-label.lab .dash{background:var(--medium);}
+  .card-label.interview .dash{background:var(--hard);}
+
+  .concept-list{list-style:none; margin:0; padding:0; display:grid; gap:10px;}
+  .concept-list li{
+    display:flex; gap:10px; align-items:flex-start;
+    font-size:14.5px; line-height:1.55;
+  }
+  .concept-list li::before{
+    content:"";
+    width:6px; height:6px; border-radius:50%;
+    background:var(--active);
+    margin-top:8px; flex-shrink:0;
+  }
+
+  .lab-scenario{
+    background:var(--medium-soft);
+    border:1px solid #f0dcb8;
+    border-radius:8px;
+    padding:12px 14px;
+    font-size:13.7px;
+    line-height:1.55;
+    margin-bottom:16px;
+    color:#6b4a12;
+  }
+  .lab-scenario b{color:#5a3d0d;}
+  .lab-steps{
+    list-style:none; margin:0; padding:0;
+    border:1px solid var(--panel-line);
+    border-radius:8px;
+    overflow:hidden;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .lab-steps li{
+    display:flex; gap:14px;
+    padding:10px 14px;
+    font-size:13px;
+    line-height:1.55;
+    border-bottom:1px solid #eef1f2;
+    background:#fbfcfd;
+  }
+  .lab-steps li:last-child{border-bottom:none;}
+  .lab-steps li:nth-child(odd){background:#fff;}
+  .lab-steps .ln{color:#b7c2c7; user-select:none; flex-shrink:0; min-width:16px; text-align:right;}
+  .lab-steps .step-text{color:var(--ink); font-family:'Inter',sans-serif;}
+
+  .qa-list{display:flex; flex-direction:column; gap:8px;}
+  .qa-item{
+    border:1px solid var(--panel-line);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .qa-q{
+    width:100%;
+    display:flex; align-items:center; gap:10px;
+    background:#fbfcfd;
+    border:none;
+    padding:12px 14px;
+    text-align:left;
+    font-size:14px; font-weight:600;
+    color:var(--ink);
+  }
+  .qa-q:hover{background:#f5f8f9;}
+  .qa-q .qnum{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; color:var(--hard);
+    background:var(--hard-soft);
+    border-radius:5px;
+    padding:2px 6px;
+    flex-shrink:0;
+  }
+  .qa-q .chev{margin-left:auto; transition:transform .2s ease; color:var(--ink-soft); flex-shrink:0;}
+  .qa-item.open .qa-q .chev{transform:rotate(180deg);}
+  .qa-a{
+    max-height:0; overflow:hidden;
+    transition:max-height .25s ease;
+    background:#fff;
+  }
+  .qa-item.open .qa-a{max-height:400px;}
+  .qa-a-inner{
+    padding:4px 14px 15px 40px;
+    font-size:13.6px; line-height:1.6;
+    color:var(--ink-soft);
+  }
+
+  .sheet-footer{
+    padding:20px 26px 26px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  }
+  .master-btn{
+    display:flex; align-items:center; gap:9px;
+    background:var(--mastered);
+    color:#fff;
+    border:none;
+    padding:12px 20px;
+    border-radius:8px;
+    font-weight:700;
+    font-size:14px;
+    box-shadow:0 4px 14px -6px rgba(21,154,114,.6);
+  }
+  .master-btn:hover{filter:brightness(1.06);}
+  .master-btn.done{
+    background:#fff;
+    color:var(--mastered);
+    border:1.5px solid var(--mastered);
+    box-shadow:none;
+  }
+  .master-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2.4;}
+  .master-btn.done svg{fill:var(--mastered); stroke:#fff;}
+  .nav-arrows{display:flex; gap:8px;}
+  .nav-arrows button{
+    background:#fff; border:1px solid var(--panel-line);
+    border-radius:8px; padding:10px 14px;
+    font-size:12.5px; font-weight:600; color:var(--ink-soft);
+    display:flex; align-items:center; gap:6px;
+  }
+  .nav-arrows button:hover:not(:disabled){border-color:var(--active); color:var(--active);}
+  .nav-arrows button:disabled{opacity:.35; cursor:default;}
+
+  .save-note{
+    font-size:11px; color:var(--ink-soft); font-family:'JetBrains Mono',monospace;
+    padding:0 26px 18px; margin-top:-6px;
+  }
+
+  @media (max-width: 880px){
+    .layout{grid-template-columns:1fr; padding:16px;}
+    .sidebar{position:static;}
+    .topic-groups{max-height:340px;}
+    .navbar{padding:16px 16px 14px;}
+    .sheet-header, .card, .sheet-footer{padding-left:18px; padding-right:18px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="navbar-top">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="6" cy="12" r="3" fill="#fff"/>
+          <circle cx="18" cy="6" r="3" fill="#fff" opacity=".55"/>
+          <circle cx="18" cy="18" r="3" fill="#fff" opacity=".85"/>
+          <line x1="8.6" y1="10.7" x2="15.4" y2="7.3" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+          <line x1="8.6" y1="13.3" x2="15.4" y2="16.7" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>QlikSense — Zero to Hero</h1>
+        <p>associative learning path · lab + interview prep</p>
+      </div>
+    </div>
+    <div class="kpi-strip">
+      <div class="kpi-chip total"><span class="n" id="kpiTotal">0/17</span><span class="l">Mastered</span></div>
+      <div class="kpi-chip easy"><span class="n" id="kpiEasy">0/6</span><span class="l">Easy</span></div>
+      <div class="kpi-chip medium"><span class="n" id="kpiMedium">0/6</span><span class="l">Medium</span></div>
+      <div class="kpi-chip hard"><span class="n" id="kpiHard">0/5</span><span class="l">Hard</span></div>
+    </div>
+  </div>
+  <div class="hero-meter">
+    <div class="hero-meter-labels">
+      <span id="lblZero">Zero</span>
+      <span id="lblNovice">Novice</span>
+      <span id="lblPractitioner">Practitioner</span>
+      <span id="lblSpecialist">Specialist</span>
+      <span id="lblHero">Hero</span>
+    </div>
+    <div class="hero-meter-track">
+      <div class="hero-meter-ticks"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hero-meter-fill" id="heroFill"></div>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="eyebrow">Topic filter pane</div>
+      <div class="level-filters" id="levelFilters">
+        <button class="on" data-level="all">All 17</button>
+        <button data-level="easy">Easy</button>
+        <button data-level="medium">Medium</button>
+        <button data-level="hard">Hard</button>
+      </div>
+    </div>
+    <div class="topic-groups" id="topicGroups"></div>
+    <div class="sidebar-foot">
+      <button class="reset-btn" id="resetBtn">Reset progress</button>
+    </div>
+  </aside>
+
+  <main id="sheetRoot"></main>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const TOPICS = [
+  // ---------------- EASY ----------------
+  {
+    id:'e1', level:'easy', title:'QlikSense Overview & the Associative Engine',
+    tagline:`Understand what makes Qlik's in-memory Associative Engine (QIX) different from query-based BI tools before touching a single chart.`,
+    concept:[
+      `Qlik Sense runs on the QIX Engine, an in-memory associative engine that pre-calculates every possible relationship across all loaded tables — not just the ones a query author anticipated.`,
+      `Selections propagate instantly across the whole data model using three visual states: green (selected), white (associated / possible), and grey (excluded / unrelated).`,
+      `Traditional query-based tools only show the path you asked for; Qlik's associative model also highlights what does NOT relate to your selection, which is where hidden insight usually hides.`,
+      `Qlik Sense ships in three flavors: Qlik Sense Desktop (free, local, Windows-only, single user), Qlik Sense Enterprise (on-prem or client-managed cloud, multi-user, governed), and Qlik Cloud (SaaS, Qlik-managed).`,
+      `A Qlik "app" bundles the data model, script, sheets, and visualizations together — it is the base unit you build, publish, and share.`
+    ],
+    lab:{
+      scenario:`You will install Qlik Sense (Desktop or a free Qlik Cloud trial), build your first app, and physically watch the associative color states change.`,
+      steps:[
+        `Sign up for a Qlik Cloud trial or install Qlik Sense Desktop.`,
+        `Create a new app named "Sales Analysis" and open it.`,
+        `Load the built-in sample dataset (or any small CSV with 2 related tables, e.g. Orders + Customers).`,
+        `Add a Sheet, drop a Filter pane on Region and a Bar chart on Sales by Product onto the canvas.`,
+        `Click one Region value in the filter pane and observe: the clicked value turns green, related products stay white, unrelated products turn grey.`,
+        `Clear the selection using the eraser icon in the selection bar and confirm everything returns to white.`
+      ]
+    },
+    questions:[
+      {q:`What is the Associative Engine and how is it different from a query-based BI tool?`,
+       a:`It's Qlik's in-memory engine (QIX) that indexes every relationship between every field across all loaded tables up front, so any selection instantly recalculates what's related everywhere in the app. Query-based tools instead run a fresh query down a predefined join path each time, so they only ever show you the answer to the exact question asked — they can't surface unrelated data the way Qlik's grey state does.`},
+      {q:`Explain the green / white / grey selection states.`,
+       a:`Green means a value is actively selected. White means a value is still possible — it has some association with the current selection. Grey means a value is excluded — nothing in the current selection relates to it. This three-state model is what lets users see gaps and relationships, not just filtered results.`},
+      {q:`What are the different Qlik Sense deployment options?`,
+       a:`Qlik Sense Desktop is a free, single-user Windows app for local development. Qlik Sense Enterprise (on-premise or client-managed cloud) is the multi-user, governed server deployment with a management console. Qlik Cloud is Qlik's fully SaaS offering, hosted and managed by Qlik itself.`},
+      {q:`What is the QIX Engine?`,
+       a:`QIX (Qlik Indexing Engine) is the core in-memory calculation engine that stores the data model as symbol tables and bit-mapped associations, enabling near-instant recalculation of selections, aggregations, and chart expressions without re-querying a database.`}
+    ]
+  },
+  {
+    id:'e2', level:'easy', title:'Qlik Sense Interface & App Navigation',
+    tagline:`Get comfortable with the Hub, sheets, data views, and storytelling tools before building real content.`,
+    concept:[
+      `The Hub is the landing page listing every app you can access, organized into spaces (Personal, Shared, Managed, Data).`,
+      `Inside an app, the App overview shows sheet thumbnails; each Sheet is a canvas of visualizations arranged in a grid.`,
+      `Data manager gives a visual, low-code way to add tables and associations; Data load editor exposes the underlying script for full control.`,
+      `Data model viewer renders the table structure as a diagram — essential for spotting bad associations before they wreck an analysis.`,
+      `A Story lets you snapshot sheet objects into a slide-like narrative for presenting findings, and Insight Advisor can auto-suggest charts and even answer typed questions.`
+    ],
+    lab:{
+      scenario:`Build muscle memory for moving between the app's core surfaces.`,
+      steps:[
+        `From the Hub, open (or create) any app.`,
+        `Add three sheets: "Overview", "Regional Detail", "Product Detail" — rename each via the sheet properties panel.`,
+        `Open Insight Advisor and type a question like "total sales by month" to auto-generate a chart.`,
+        `Drag that auto-generated chart onto your "Overview" sheet.`,
+        `Create a Story, snapshot the Overview sheet into it, and add a text box summarizing the finding.`,
+        `Open Data model viewer and confirm your tables and associations look as expected.`
+      ]
+    },
+    questions:[
+      {q:`What is the Hub?`,
+       a:`The Hub is the entry point of Qlik Sense — a catalog of all apps and spaces (Personal, Shared, Managed, Data) the current user has access to. It's where apps are created, opened, and organized.`},
+      {q:`What's the difference between a Sheet and a Story?`,
+       a:`A Sheet is a live, interactive canvas of visualizations connected to the data model — selections still work on it. A Story is a curated, largely static sequence of snapshots (plus text and shapes) used to present a narrative or specific finding, decoupled from live selections unless explicitly linked.`},
+      {q:`What is Insight Advisor?`,
+       a:`Insight Advisor is Qlik's AI-assisted analysis feature that can auto-suggest relevant visualizations for selected fields, or answer natural-language questions typed into a search box by generating an appropriate chart on the fly.`},
+      {q:`Where do you manage an app's data sources?`,
+       a:`Either in Data manager, which offers a guided, visual interface for adding tables and associations, or in Data load editor, which exposes the raw load script for scripted, repeatable, and more advanced data loading.`}
+    ]
+  },
+  {
+    id:'e3', level:'easy', title:'Connecting to Data & Data Manager',
+    tagline:`Bring external data into an app using connections and the no-code Data manager.`,
+    concept:[
+      `Data connections define reusable pointers to a source — local files, folders, databases (via ODBC/OLE DB), web files, or cloud services like Google Sheets and Salesforce.`,
+      `Data manager lets you add tables from a connection with drag-and-drop, then auto-detects and suggests associations based on matching field names.`,
+      `The Data profiler in Data manager flags data-quality signals (nulls, cardinality, min/max) to help you judge if a field is a clean join key.`,
+      `Associations created in Data manager are written back into the underlying script automatically — Data manager and Data load editor stay in sync.`,
+      `Renaming a field before association is a common fix when Qlik does not auto-detect a relationship you know should exist.`
+    ],
+    lab:{
+      scenario:`Wire up two related CSVs (Orders and Customers) purely through the UI.`,
+      steps:[
+        `Prepare two small CSVs: Orders.csv (OrderID, CustomerID, ProductID, Sales) and Customers.csv (CustomerID, CustomerName, Region).`,
+        `In Data manager, click "Add data" and select Orders.csv, then repeat for Customers.csv.`,
+        `Open the Associations view and confirm Qlik auto-linked the two tables on CustomerID.`,
+        `Rename the CustomerName field to "Customer" using the field-rename control.`,
+        `Click "Load data" and confirm both tables now appear together in Data model viewer.`
+      ]
+    },
+    questions:[
+      {q:`What's the difference between Data manager and Data load editor?`,
+       a:`Data manager is a visual, guided interface for adding tables and letting Qlik infer associations — good for quick, low-code builds. Data load editor is a scripting interface where you write explicit LOAD statements, giving full control over transformations, joins, and load order — necessary for anything beyond simple associations.`},
+      {q:`How does auto-association work in Data manager?`,
+       a:`Qlik compares field names across the tables you've added and proposes associations wherever it finds identically named fields with compatible data, letting you confirm, remove, or manually create relationships.`},
+      {q:`What data source types does Qlik Sense support?`,
+       a:`Local files (Excel, CSV, XML, JSON, QVD), databases via ODBC/OLE DB/native connectors, web files, REST/web connectors, and numerous cloud connectors such as Google Sheets, Salesforce, and Google Analytics, depending on edition and installed connector packages.`}
+    ]
+  },
+  {
+    id:'e4', level:'easy', title:'Data Load Editor & Basic LOAD Script',
+    tagline:`Move from drag-and-drop to a real, repeatable load script.`,
+    concept:[
+      `The Data load editor is organized into script tabs; script runs top to bottom across all tabs in order.`,
+      `The core statement is LOAD ... FROM, which reads fields from a source table into an internal Qlik table.`,
+      `A Resident load reads from a table already loaded into memory (rather than the original source) — used to build derived or summary tables.`,
+      `Data connections appear in script as lib:// paths, keeping credentials and file locations out of the script text itself.`,
+      `Clicking "Load data" (or Reload) actually executes the script and (re)builds the in-memory data model; nothing happens to the model until you do this.`
+    ],
+    lab:{
+      scenario:`Write your first real load script instead of relying on the wizard.`,
+      steps:[
+        `Open Data load editor and create a new tab named "Orders".`,
+        `Write: Orders: LOAD OrderID, CustomerID, ProductID, Sales, OrderDate FROM [lib://YourConnection/Orders.xlsx] (ooxml, embedded labels, table is Sheet1);`,
+        `Add a second tab "Transform" and write a Resident load: OrderSummary: LOAD CustomerID, Sum(Sales) as TotalSales Resident Orders Group By CustomerID;`,
+        `Click "Load data" and check the reload log for row counts.`,
+        `Open Data model viewer to confirm both Orders and OrderSummary tables exist with the expected association on CustomerID.`
+      ]
+    },
+    questions:[
+      {q:`What is the basic syntax of a LOAD statement?`,
+       a:`TableName: LOAD field1, field2, field3 FROM [source] (format-options); — it names the resulting table, lists the fields to load (optionally with AS aliases or expressions), and specifies where the data comes from and how to parse it.`},
+      {q:`What is a Resident load and when would you use it?`,
+       a:`A Resident load reads from a table that is already in memory rather than an external source. It's used to transform, aggregate, or reshape data already loaded — for example building a summary table with Group By from a detail table — without re-reading the original file.`},
+      {q:`What is the difference between LOAD and SELECT in Qlik script?`,
+       a:`LOAD reads from a file, resident table, inline data, or the result of a preceding SELECT; SELECT is a SQL statement sent to a database via an ODBC/OLE DB connection to retrieve rows before Qlik processes them. You can chain a LOAD directly on top of a SELECT to transform the SQL result inside Qlik.`},
+      {q:`What actually happens when you click "Load data"?`,
+       a:`Qlik Sense executes the entire script from top to bottom, connects to each referenced source, applies every transformation, and rebuilds the in-memory associative data model. Until this runs, edits to the script have no effect on the app's actual data.`}
+    ]
+  },
+  {
+    id:'e5', level:'easy', title:'Building Your First Visualizations',
+    tagline:`Turn a loaded data model into KPIs, bar charts, line charts, and tables.`,
+    concept:[
+      `A dimension is a field (or expression) you group or slice by — categories like Region or Month.`,
+      `A measure is a numeric aggregation — usually built with functions like Sum(), Count(), or Avg() — that answers "how much/many".`,
+      `Qlik's chart suggestion engine recommends a visualization type based on the fields you drop onto the canvas, but you can always override it.`,
+      `Common chart types: KPI (single headline number), Bar chart (compare categories), Line chart (trend over time), Table/Pivot table (detail and cross-tab), Map (geo).`,
+      `Sorting, number formatting, and labels are configured per-object in the right-hand properties panel.`
+    ],
+    lab:{
+      scenario:`Build a small but complete dashboard sheet from a loaded Sales data model.`,
+      steps:[
+        `Add a new sheet named "Sales Overview".`,
+        `Add a KPI object with the expression Sum(Sales) and label it "Total Sales".`,
+        `Add a Bar chart with Region as the dimension and Sum(Sales) as the measure.`,
+        `Add a Line chart with OrderDate (by month) as the dimension and Sum(Sales) as the measure.`,
+        `Add a straight Table with CustomerName, ProductID, and Sales as columns for row-level detail.`,
+        `Sort the bar chart descending by measure value using the sort tab.`
+      ]
+    },
+    questions:[
+      {q:`What is the difference between a dimension and a measure?`,
+       a:`A dimension is what you break the data down by — a categorical field like Region, Product, or Month. A measure is the numeric calculation shown for each dimension value, typically an aggregation like Sum(Sales) or Count(OrderID).`},
+      {q:`When would you use a Pivot table instead of a straight table?`,
+       a:`Use a Pivot table when you need to cross-tabulate two or more dimensions (rows and columns) with subtotals — e.g., Region down the rows and Year across the columns. A straight table is better for flat, row-level detail or a single dimension list.`},
+      {q:`What is a KPI object used for?`,
+       a:`A KPI object surfaces one (or a small set of) headline numbers prominently, often with conditional coloring against a target — ideal for the single most important metric on a sheet, like Total Sales or Order Count.`},
+      {q:`How does Qlik decide what chart type to suggest?`,
+       a:`When you drag fields onto the canvas without picking a chart type first, Qlik's chart suggestion logic looks at the number and type of fields (dimensions vs measures, cardinality, date types) and proposes the visualization most likely to represent that combination well, which you can then swap manually.`}
+    ]
+  },
+  {
+    id:'e6', level:'easy', title:'Selections, Bookmarks & the Associative Model in Action',
+    tagline:`Master the selection bar, search, and bookmarks — the daily bread-and-butter of using Qlik.`,
+    concept:[
+      `Clicking a value in any visualization selects it; the selection bar at the top of the sheet lists every active selection as a removable pill.`,
+      `A Bookmark captures the exact set of current selections (and optionally the sheet) so it can be reapplied instantly later.`,
+      `Global (smart) search lets you type a value and jump straight to selecting it, without knowing which field it lives in.`,
+      `Grey (excluded) values can still be clicked — doing so replaces the current selection in that field rather than adding to it.`,
+      `The selection bar's back/forward arrows step through selection history, and the eraser clears all active selections at once.`
+    ],
+    lab:{
+      scenario:`Practice the selection-bookmark-clear cycle that analysts repeat dozens of times a day.`,
+      steps:[
+        `On any sheet, select one Region and one Product Category.`,
+        `Note how unrelated Products in the table turn grey while related ones stay white.`,
+        `Open the global search bar (top of app) and type a Customer name to select it directly.`,
+        `Save the current selection state as a Bookmark named "Region + Category Focus".`,
+        `Clear all selections with the eraser icon.`,
+        `Reapply the saved Bookmark and confirm the exact same selections return.`
+      ]
+    },
+    questions:[
+      {q:`What is a Bookmark and how is it different from just making a selection?`,
+       a:`A Bookmark is a saved snapshot of a specific selection state (and optionally the current sheet) that can be recalled at any time. A live selection is transient and lost when you clear it or close the app session; a Bookmark persists in the app for reuse and sharing.`},
+      {q:`How do you search across all fields at once rather than one field at a time?`,
+       a:`Using the app's global (smart) search bar, which searches values across every field in the data model simultaneously and lets you select a matching value directly from the results, regardless of which field it belongs to.`},
+      {q:`What does the grey (excluded) state mean, and can you select a grey value?`,
+       a:`Grey means a value has no association with the current selection — selecting the current values would never return that grey value in a query. Yes, clicking a grey value is allowed; Qlik will adjust the selection in that field to include it, which may turn previously green/white values grey instead.`},
+      {q:`What's the fastest way to undo a series of selections one step at a time?`,
+       a:`Use the back arrow in the selection bar, which steps backward through selection history one action at a time, similar to browser back navigation — the forward arrow then redoes a step.`}
+    ]
+  },
+
+  // ---------------- MEDIUM ----------------
+  {
+    id:'m1', level:'medium', title:'Data Modeling: Star Schema, Snowflake & Synthetic Keys',
+    tagline:`Shape a clean, performant data model and recognize the classic warning signs of a bad one.`,
+    concept:[
+      `A star schema centers one fact table (transactions/measures) around several dimension tables joined by single keys — Qlik's preferred shape for both performance and clarity.`,
+      `A snowflake schema normalizes dimensions further into sub-dimension tables; Qlik tolerates it, but it adds extra hops and complexity versus a star.`,
+      `A synthetic key is auto-created when two or more tables share more than one field with the same name — Qlik silently builds a composite key table behind the scenes.`,
+      `Synthetic keys are not inherently wrong, but they're often a symptom of an unintended, messy relationship and hurt performance/readability at scale — best practice is to resolve them deliberately.`,
+      `A circular reference happens when tables' associations form a loop, making the "shortest path" between two fields ambiguous — Qlik will refuse to load until you break the loop (usually by renaming a field).`
+    ],
+    lab:{
+      scenario:`Deliberately create, diagnose, and fix a synthetic key.`,
+      steps:[
+        `Load two tables that both contain the fields OrderID and ProductID with identical names.`,
+        `Click "Load data" and open Data model viewer — note the auto-generated "$Syn" table linking them.`,
+        `Rename ProductID to OrderProductID in one of the two LOAD statements so only OrderID remains common.`,
+        `Reload and confirm the synthetic key table is gone and a single clean association on OrderID remains.`,
+        `Intentionally reintroduce a loop by adding a third table that associates back to both original tables and observe the circular reference error.`
+      ]
+    },
+    questions:[
+      {q:`What causes a synthetic key, and how do you avoid or resolve it?`,
+       a:`It's caused when two tables share two or more identically named fields, so Qlik cannot tell which single field is the intended join key and auto-builds a composite key table. You resolve it by renaming or qualifying fields (using AS or the Qualify statement) so only the one true key field is shared between the tables, or by explicitly concatenating/joining the tables yourself in script.`},
+      {q:`What is a circular reference and how do you fix it?`,
+       a:`It occurs when associations between tables form a closed loop, so there are multiple valid paths between two fields and Qlik can't determine a single unambiguous relationship. It's fixed by breaking the loop — typically by renaming a field so one of the redundant associations no longer forms, or by restructuring the model (e.g., merging tables) so only one path exists.`},
+      {q:`Star schema vs snowflake schema — how does Qlik treat each?`,
+       a:`Qlik works fine with either since it doesn't require a strict relational shape, but a star schema (one fact table, flat dimension tables) is generally recommended for simpler expressions, easier maintenance, and better performance, since a snowflake's extra normalization adds more tables and association hops to traverse.`},
+      {q:`What's the generally recommended data model shape for Qlik Sense?`,
+       a:`A star schema — a central fact table holding transactional measures, associated to flat, denormalized dimension tables — because it minimizes the number of joins/hops the engine and expression author have to reason about while keeping the model easy to extend.`}
+    ]
+  },
+  {
+    id:'m2', level:'medium', title:'Script Transformations: Joins, Keep, Concatenate, Mapping',
+    tagline:`Combine and reshape tables deliberately in script instead of relying on default associations.`,
+    concept:[
+      `Join (Inner/Left/Right/Outer) physically merges two tables into one during script execution, based on common field names.`,
+      `Keep (Inner/Left/Right) reduces one table to only the rows that would match another, but keeps both tables separate — it doesn't merge columns.`,
+      `Concatenate appends rows from one table onto another with the same structure; Qlik does this automatically when field names match exactly, or explicitly via the Concatenate keyword.`,
+      `A Mapping table (loaded with Mapping LOAD) pairs a key to a value, and ApplyMap() looks up that value inline during a later LOAD — a fast alternative to a join for simple lookups.`,
+      `Crosstable LOAD unpivots wide data (e.g., one column per month) into a tall key-value structure Qlik can associate properly.`
+    ],
+    lab:{
+      scenario:`Practice each transformation pattern on a small sales dataset.`,
+      steps:[
+        `Load a RegionCodes mapping table (RegionCode, RegionName) using Mapping LOAD.`,
+        `In your main Sales load, add a field: ApplyMap('RegionMap', RegionCode, 'Unknown') as RegionName.`,
+        `Load a Sales2024 table and a Sales2025 table with identical field names, then Concatenate them into one Sales table.`,
+        `Load a wide "MonthlyBudget" table (one column per month) and unpivot it with a Crosstable LOAD into Month/Budget rows.`,
+        `Use a Left Keep to reduce a large Orders table down to only rows matching a filtered VIPCustomers table, without merging their columns.`
+      ]
+    },
+    questions:[
+      {q:`What's the difference between Join and Keep?`,
+       a:`Join physically combines two tables into a single table by merging their columns based on matching key fields — the two source tables no longer exist separately after the join. Keep instead filters one or both tables down to only the rows that have a match in the other table, but keeps them as two distinct tables in the data model.`},
+      {q:`What is ApplyMap() used for?`,
+       a:`ApplyMap() performs a fast, in-script lookup against a previously loaded Mapping table, returning a mapped value (with an optional default) for each row — commonly used to translate codes into readable labels without the overhead of a full join.`},
+      {q:`What is Crosstable LOAD used for?`,
+       a:`It unpivots "wide" data — where repeated values are spread across many columns, like one column per month — into a normalized, tall structure with a single attribute/value pair per row, which associates properly with the rest of the model.`},
+      {q:`What is a Generic Load and when would you use it?`,
+       a:`A Generic LOAD pivots key-attribute-value rows into a set of separate tables, one per distinct attribute — useful for loading EAV-style (entity-attribute-value) source data, such as flexible product-attribute tables, into a normal Qlik structure.`}
+    ]
+  },
+  {
+    id:'m3', level:'medium', title:'Master Items: Dimensions, Measures & Visualization Templates',
+    tagline:`Build once, reuse everywhere — the backbone of maintainable Qlik apps.`,
+    concept:[
+      `A Master Dimension packages a field (or expression) with a name, description, and optional color/tag, so any chart can reuse it consistently.`,
+      `A Master Measure packages an expression (e.g., Sum(Sales)) the same way — editing the master measure updates every chart that uses it, everywhere in the app.`,
+      `A Master Visualization saves an entire chart configuration (type, dimension, measure, formatting) as a reusable template you can drop onto any sheet.`,
+      `Master items live in the Assets panel and can be organized with tags for discoverability in larger apps.`,
+      `Using master items instead of ad-hoc field drags is the standard way to guarantee consistent definitions and colors across dozens of sheets built by different developers.`
+    ],
+    lab:{
+      scenario:`Refactor a set of duplicated chart expressions into shared master items.`,
+      steps:[
+        `Open the Assets panel and create a Master Dimension called "Region" pointing to the Region field.`,
+         `Create a Master Measure called "Total Sales" with expression Sum(Sales), formatted as currency.`,
+        `Build three different charts (bar, KPI, table) that all use the "Total Sales" master measure and "Region" master dimension.`,
+        `Edit the "Total Sales" master measure to become Sum(Sales) - Sum(Returns) and confirm all three charts update automatically.`,
+        `Save one of the charts as a Master Visualization and drop it onto a second sheet.`
+      ]
+    },
+    questions:[
+      {q:`Why use Master Items instead of just dragging fields onto each chart?`,
+       a:`Master items centralize a definition in one place, so a single edit propagates everywhere it's used — this guarantees consistency (same formula, same formatting, same color) across every chart and sheet, and drastically reduces maintenance effort in larger apps built by multiple developers.`},
+      {q:`What happens if you edit a Master Measure that's used in five different charts?`,
+       a:`All five charts update automatically to reflect the new expression the next time they render, since they all reference the same underlying master measure definition rather than holding independent copies of the expression.`},
+      {q:`What's the practical difference between a Master Dimension and just dragging a raw field onto a chart?`,
+       a:`A raw field drag creates a one-off, chart-local dimension with no shared definition — renaming or restyling it later means editing every chart individually. A Master Dimension is a single named, reusable object in the Assets panel that every chart references, keeping labels, sort order, and color consistent app-wide.`},
+      {q:`Can Master Items be organized or tagged?`,
+       a:`Yes — master dimensions, measures, and visualizations can be given descriptions and tags in the Assets panel, which makes them easier to search and filter as an app's library of reusable items grows.`}
+    ]
+  },
+  {
+    id:'m4', level:'medium', title:'Variables & Dynamic Expressions',
+    tagline:`Make expressions dynamic and give users control with input variables.`,
+    concept:[
+      `A variable stores a single value or expression that can be reused across the app — created either in script (Let/Set) or via the Variables panel in the UI.`,
+      `SET assigns a literal string without evaluating it; LET evaluates the right-hand side as an expression before assigning it.`,
+      `Dollar-sign expansion ($(vVariableName)) substitutes a variable's value directly into script or a chart expression at evaluation time.`,
+      `An input variable exposed on a sheet (via a Variable Input object or slider) lets end users interactively change a threshold, target, or parameter without editing the app.`,
+      `Variables are commonly used for dynamic titles, what-if analysis (e.g., adjustable growth %), and centralizing "magic numbers" like a sales target.`
+    ],
+    lab:{
+      scenario:`Add a user-adjustable sales target that a KPI compares against.`,
+      steps:[
+        `In the Variables panel, create a variable vSalesTarget with an initial value of 100000.`,
+        `Add a Variable Input object to a sheet bound to vSalesTarget so users can type a new target.`,
+        `Build a KPI with the expression Sum(Sales) and set conditional color: green if Sum(Sales) >= $(vSalesTarget), red otherwise.`,
+        `Add a dynamic chart title using ='Sales vs Target of ' & $(vSalesTarget).`,
+        `Change the value in the Variable Input and confirm the KPI color and title update live.`
+      ]
+    },
+    questions:[
+      {q:`What's the difference between LET and SET when defining a variable in script?`,
+       a:`SET assigns the exact literal text on the right-hand side to the variable, without evaluating it. LET evaluates the right-hand side as an expression first (including any dollar-sign expansions or functions) and assigns the resulting value — LET is what you use when the variable should hold a calculated result.`},
+      {q:`What is dollar-sign expansion?`,
+       a:`It's the mechanism by which $(vVariableName) inside script or an expression is replaced with the variable's stored value before that line is evaluated — effectively a text substitution that happens prior to execution, letting variables act like parameters.`},
+      {q:`How do you let a user interactively change a value on a sheet?`,
+       a:`By adding a Variable Input object (or binding a slider/other input control) to a variable — the object writes back to the variable whenever the user changes its value, and any expression referencing that variable recalculates immediately.`},
+      {q:`Give an example of a dynamic chart title using a variable.`,
+       a:`A title expression like ='Revenue vs Target of ' & $(vSalesTarget) will re-render the title text automatically whenever vSalesTarget's value changes, keeping labels in sync with whatever the user has set interactively.`}
+    ]
+  },
+  {
+    id:'m5', level:'medium', title:'Set Analysis Fundamentals',
+    tagline:`Write expressions that deliberately override the current selection — the single most interview-tested Qlik skill.`,
+    concept:[
+      `Set analysis syntax {<Field={Value}>} lets an expression define its own selection context, independent of what the user has actually clicked.`,
+      `{1} represents "all possible values, ignoring every selection"; {$} represents "the current selection" — the implicit default when no set is specified.`,
+      `A common pattern is comparing periods: Sum({<Year={2025}>} Sales) always shows 2025 sales regardless of which Year the user selects.`,
+      `Set modifiers only override the fields explicitly named — every other field in the expression still respects the user's live selection.`,
+      `This is what makes side-by-side "This Year vs Last Year" or "vs Target" KPIs possible without duplicating the data or the sheet.`
+    ],
+    lab:{
+      scenario:`Build a classic This-Year-vs-Last-Year comparison KPI pair.`,
+      steps:[
+        `Ensure your data model has a Year field derived from OrderDate.`,
+        `Build KPI 1 with expression: Sum({<Year={2025}>} Sales), labeled "Sales 2025".`,
+        `Build KPI 2 with expression: Sum({<Year={2024}>} Sales), labeled "Sales 2024".`,
+        `Place a Filter pane on Year and select 2025 — confirm both KPIs stay fixed on their own years regardless of the selection.`,
+        `Add a third KPI computing percentage growth: (Sum({<Year={2025}>} Sales) - Sum({<Year={2024}>} Sales)) / Sum({<Year={2024}>} Sales).`
+      ]
+    },
+    questions:[
+      {q:`What's the basic syntax of a set analysis expression?`,
+       a:`It's written inside curly braces right after the aggregation function's opening parenthesis: Sum({<FieldName={'Value'}>} Measure). The set modifier <FieldName={Value}> overrides the selection state for that specific field only, for the purposes of that one expression.`},
+      {q:`What's the difference between {1} and {$}?`,
+       a:`{1} means the full, unfiltered set of all possible data, completely ignoring current selections. {$} means the current selection state — it's the implicit default set analysis already uses when you write a plain aggregation with no set analysis at all.`},
+      {q:`How do you exclude the current selection on only one specific field while respecting selections on every other field?`,
+       a:`Use a set modifier on just that field, e.g. {<Year=>} clears any selection on Year specifically while every other field in the expression still honors whatever the user has selected elsewhere in the app.`},
+      {q:`Why doesn't a set-analysis-fixed expression change when the user selects a different value in that same field?`,
+       a:`Because the set modifier explicitly hardcodes the selection state for that field inside the braces, which takes precedence over the app's live selection for that expression only — that's the entire purpose of set analysis: to decouple one expression's result from the user's interactive selections.`}
+    ]
+  },
+  {
+    id:'m6', level:'medium', title:'Extensions, Visualization Bundle & Custom Objects',
+    tagline:`Extend Qlik Sense beyond its native chart library.`,
+    concept:[
+      `The Visualization bundle is an optional Qlik-provided extension pack adding chart types like Sankey, Network, Word Cloud, and Astronomy/Radar charts.`,
+      `A custom extension is a packaged bundle of HTML/CSS/JavaScript (built against the Qlik Sense Extension/Capability APIs) that renders as a first-class object on a sheet.`,
+      `Extensions are built or tested in the Dev Hub, then imported into the app or the Qlik Management Console (QMC) for wider deployment.`,
+      `Native charts should be preferred whenever they satisfy the need; extensions add value for bespoke visuals but bring maintenance, security review, and upgrade-compatibility risk.`,
+      `Extensions can be scoped per-app or centrally deployed for all apps, depending on governance requirements.`
+    ],
+    lab:{
+      scenario:`Add a non-native chart type and explore where extensions live.`,
+      steps:[
+        `Enable/confirm the Visualization bundle is available in your environment (built into Cloud; installable on Enterprise).`,
+        `Add a Sankey chart or Network diagram to a sheet, mapping a simple flow (e.g., Region -> Product Category -> Sales) to it.`,
+        `Open Dev Hub (Enterprise) or the extensions area and browse the list of installed/importable extensions.`,
+        `Import a sample community extension file (.zip) into the app's local extension list.`,
+        `Drop the imported extension onto a sheet and bind it to a simple dimension/measure to confirm it renders.`
+      ]
+    },
+    questions:[
+      {q:`What is the Visualization bundle?`,
+       a:`It's an optional, Qlik-authored extension package that adds extra chart types beyond the native set — such as Sankey, Network, Word Cloud, and Radar charts — installable on Enterprise or included by default in Qlik Cloud.`},
+      {q:`How do you import a custom extension into Qlik Sense?`,
+       a:`In Qlik Sense Enterprise, extensions are imported as a .zip package either through the Qlik Management Console (for all apps) or the app's own extension import option; in Qlik Cloud, extensions can be uploaded at the tenant or app level depending on permissions.`},
+      {q:`What is the Qlik Dev Hub?`,
+       a:`Dev Hub is a developer workspace bundled with Qlik Sense Enterprise for building and testing custom extensions, mashups, and visualizations against Qlik's APIs, including a live extension editor and API documentation/examples.`},
+      {q:`What are the risks of relying heavily on third-party extensions?`,
+       a:`They may not be maintained in step with Qlik version upgrades (breaking on update), can introduce security or performance issues since they run arbitrary JavaScript, and typically fall outside Qlik's own support — so governance teams usually vet and limit which extensions are approved for production use.`}
+    ]
+  },
+
+  // ---------------- HARD ----------------
+  {
+    id:'h1', level:'hard', title:'Advanced Set Analysis (Alternate States, Set Operators, P()/E())',
+    tagline:`Push set analysis into two-context comparisons and possible/excluded value logic — a favorite senior-level interview topic.`,
+    concept:[
+      `Set operators combine sets: + (union), - (exclusion), * (intersection), and / (symmetric difference), letting you compose complex conditions from simpler named sets.`,
+      `Alternate states let a single sheet host two (or more) independent selection contexts — e.g., State1 and State2 — so users can compare two different filter combinations side by side without duplicating the app.`,
+      `P(Field) returns the possible values of a field given a set expression; E(Field) returns the excluded values — both are used inside set modifiers for advanced conditional logic.`,
+      `A field can be assigned to an alternate state via the object's properties or the "Alternate states" sheet feature, after which its own visualizations select independently of the rest of the sheet.`,
+      `Nested set analysis (a set modifier containing a search string or another aggregation) allows highly specific dynamic cohorts, like "customers who bought Product A but not Product B".`
+    ],
+    lab:{
+      scenario:`Build a genuine two-state comparison chart — a hallmark of advanced Qlik apps.`,
+      steps:[
+        `On a sheet, open Alternate states and create two states named "StateA" and "StateB".`,
+        `Add two Filter panes on Region: assign one to StateA and the other to StateB via each object's properties.`,
+        `Build a Bar chart with expression Sum({StateA} Sales) alongside Sum({StateB} Sales) as two measures on the same chart.`,
+        `Select different Regions in each filter pane and confirm the bar chart shows both selections simultaneously.`,
+        `Add a KPI using P(Region) inside a set modifier to count how many regions are currently possible under StateA.`
+      ]
+    },
+    questions:[
+      {q:`Explain P() and E() with an example.`,
+       a:`P(Field) returns the set of values for Field that are currently possible (selectable) given a set expression, while E(Field) returns the values that are excluded. For example, Count({<Region=P(Region)>} distinct Region) inside a nested context can be used to dynamically build a set from whatever is currently possible rather than hardcoding values.`},
+      {q:`What are Alternate States and give a real use case?`,
+       a:`Alternate states let you assign different objects on the same sheet to independent selection contexts, so each behaves as if it were a separate app session. A classic use case is a "Compare Region A vs Region B" dashboard, where two filter panes drive two states and a single chart shows both results overlaid using {StateA} and {StateB} in its expressions.`},
+      {q:`What do the set operators +, -, *, and / mean?`,
+       a:`+ is union (combine two sets), - is exclusion (remove the second set's values from the first), * is intersection (only values present in both sets), and / is symmetric difference (values in either set but not both) — they let you build a single compound set from multiple named sets or bookmarks.`},
+      {q:`How do you combine two conditions on different fields within one set modifier?`,
+       a:`List multiple field modifiers inside the same set of angle brackets, separated by commas: {<Region={'West'}, Year={2025}>} — each field's condition is applied together (as an AND) to redefine the selection context for that expression.`}
+    ]
+  },
+  {
+    id:'h2', level:'hard', title:'Incremental Load, QVDs & Performance Optimization',
+    tagline:`Scale Qlik apps to large data volumes without punishing reload times.`,
+    concept:[
+      `A QVD (Qlik View Data) file is Qlik's native, compressed, columnar binary format — reading a QVD is dramatically faster than reading a database or flat file.`,
+      `An optimized QVD load has no WHERE clause, no renamed/derived fields, and no resident transformation on that load — it lets Qlik read the file at raw binary speed; adding any of those forces a slower, row-by-row unoptimized load.`,
+      `Incremental load means only pulling new or changed rows from the source (typically filtered by a timestamp) on each reload, rather than re-extracting the entire table every time.`,
+      `A typical pattern: load existing QVD, load only new/changed source rows since the QVD's last max date, use EXISTS() to drop any rows already present (avoiding duplicates on updates), then Concatenate and store back to QVD.`,
+      `Beyond incremental loads, general performance practice includes loading only needed fields/rows, avoiding unnecessary joins in favor of associations, and preferring QVDs as an intermediate layer between raw sources and the final app.`
+    ],
+    lab:{
+      scenario:`Implement a realistic incremental load pattern against a growing Orders table.`,
+      steps:[
+        `First run: LOAD all Orders from the source database, then STORE the result to Orders.qvd.`,
+        `On the next script run, LOAD Orders Resident/From the existing Orders.qvd to get the current max(ModifiedDate).`,
+        `Query the source with a WHERE ModifiedDate > '$(vMaxDate)' clause to pull only new/changed rows into a NewOrders table.`,
+        `Load the old QVD again into OldOrders, then use WHERE NOT EXISTS(OrderID, NewOrders.OrderID) to drop any rows being replaced by updates.`,
+        `Concatenate NewOrders onto the filtered OldOrders and STORE the combined result back to Orders.qvd.`,
+        `Time both a full reload and this incremental reload to compare performance.`
+      ]
+    },
+    questions:[
+      {q:`What makes a QVD load "optimized" versus "unoptimized"?`,
+       a:`A load is optimized when Qlik can stream the QVD's binary data straight into memory without touching each row individually — this requires no WHERE clause, no field renaming/derivation, and no join or resident transformation applied in that same LOAD. Adding any of those forces Qlik into a slower unoptimized (row-by-row) read.`},
+      {q:`What are the steps of a typical incremental load pattern?`,
+       a:`Load the existing QVD to find the last-loaded watermark (e.g., max ModifiedDate); query the source for only rows newer than that watermark; remove any old QVD rows that are being superseded by those updated rows (commonly via EXISTS()); concatenate the new/updated rows onto the retained old rows; and store the combined result back to the QVD.`},
+      {q:`How does EXISTS() help avoid duplicate rows during an incremental load?`,
+       a:`EXISTS(Field, Field) checks whether a value already appears in a field loaded earlier in the script, so a WHERE NOT EXISTS(OrderID, NewOrders.OrderID) clause on the old data drops any row whose key is about to be replaced by an updated version in the new data — preventing the same key from appearing twice after concatenation.`},
+      {q:`Why prefer QVDs as an intermediate layer instead of reloading directly from the source database every time?`,
+       a:`QVDs decouple the app's reload speed from the source system's query performance and availability, are far faster to read than most databases or flat files due to their compressed columnar binary format, and reduce load on production source systems — letting the final app-facing script optimize purely for speed.`}
+    ]
+  },
+  {
+    id:'h3', level:'hard', title:'Section Access & Data-Level Security',
+    tagline:`Restrict who sees what, down to the row or field, using Qlik's built-in security model.`,
+    concept:[
+      `Section Access is a dedicated block of script (starting with Section Access and ending with Section Application) that defines a security table controlling per-user data visibility.`,
+      `Required system fields include ACCESS (typically ADMIN or USER) and an identity field like USERID or NTNAME that Qlik matches against the logged-in user.`,
+      `Row-level (data reduction) security restricts which rows a user sees by including a field (e.g., Region) in the Section Access table that Qlik uses to filter the rest of the data model per user.`,
+      `Field-level security can hide entire fields from certain users, often implemented with an OMIT field listing field names to exclude for a given access row.`,
+      `Because a broken Section Access table can lock every user (including developers) out of the app, it's standard practice to develop and validate the rest of the app first, and add/test Section Access last, ideally with a safe rollback plan.`
+    ],
+    lab:{
+      scenario:`Add row-level, per-region security to an existing sales app.`,
+      steps:[
+        `Add a Section Access script block at the very top of a dedicated tab.`,
+        `Define an access table with fields ACCESS, USERID, and REDUCTION (mapped to Region), inline-loaded with a few test users.`,
+        `Give one test user REDUCTION = 'West' and another ADMIN access with no reduction.`,
+        `Ensure the REDUCTION field name matches a field name used to filter the main data model (commonly aliased to Region).`,
+        `Close and reopen the app as each test user (or use the "Reload with Section Access" preview) to confirm each sees only their permitted rows.`
+      ]
+    },
+    questions:[
+      {q:`What is the purpose of Section Access?`,
+       a:`Section Access is Qlik's built-in mechanism for enforcing data security inside the app itself — it restricts which rows and/or fields a given logged-in user can see, based on a security table defined in script, so a single published app can safely serve users with different access levels.`},
+      {q:`What's the difference between row-level and field-level security in Section Access?`,
+       a:`Row-level (data reduction) security filters which rows of data a user sees, based on a reduction field like Region tied to their identity. Field-level security instead hides specific fields entirely for certain users, commonly implemented via an OMIT list in the Section Access table naming the fields to exclude.`},
+      {q:`What's the risk if the Section Access table is malformed, and how is it usually mitigated?`,
+       a:`A malformed Section Access table can lock every user — including developers and admins — out of the app entirely, since the security check runs before the rest of the data loads. Developers mitigate this by building and testing the full app first, only adding Section Access once the app is otherwise stable, and keeping a way to reload the script without Section Access enforced (such as a developer bypass or a backup copy) in case of lockout.`},
+      {q:`How do you safely test Section Access during development without locking yourself out?`,
+       a:`Common approaches include using Qlik's built-in ability to preview reload results without fully enforcing Section Access, testing with a dedicated ADMIN account that always has full access, or keeping the Section Access block commented out until the surrounding security fields and logic have been validated separately.`}
+    ]
+  },
+  {
+    id:'h4', level:'hard', title:'Advanced Scripting: Loops, Subroutines & Control Flow',
+    tagline:`Automate repetitive load patterns and structure large scripts like real code.`,
+    concept:[
+      `FOR...NEXT loops iterate a fixed number of times (e.g., over a counter); FOR EACH...NEXT loops iterate over a list of values, commonly file names returned by FileList() or DirList().`,
+      `DO WHILE / DO UNTIL loops repeat based on a condition rather than a fixed count, useful for paginated API pulls or unknown-length iteration.`,
+      `SUB defines a reusable subroutine (optionally with parameters); CALL invokes it — this avoids copy-pasting the same load logic across many tabs.`,
+      `IF...THEN...ELSE controls conditional script execution (distinct from the IF() function used inside expressions), useful for environment-specific logic (e.g., dev vs prod paths).`,
+      `ERRORMODE and explicit error checks (e.g., testing ScriptErrorCount) let a script decide whether to halt or continue after a failed statement, important for robust automated reloads.`
+    ],
+    lab:{
+      scenario:`Build a script that dynamically loads every CSV in a folder and logs row counts via a subroutine.`,
+      steps:[
+        `Write a SUB called LogRowCount(TableName) that prints table name and NoOfRows(TableName) to the script log via TRACE.`,
+        `Use FOR EACH vFile in FileList('lib://YourConnection/*.csv') to loop over every CSV in a folder.`,
+        `Inside the loop, LOAD each file into a table named dynamically from the file's base name (using SubField/FileBaseName).`,
+        `CALL LogRowCount for each loaded table inside the loop.`,
+        `Wrap the whole load in an IF block that only runs the folder loop when a variable vEnv = 'PROD', otherwise loads a small sample file instead.`
+      ]
+    },
+    questions:[
+      {q:`What's the difference between FOR and FOR EACH in Qlik script?`,
+       a:`FOR...NEXT loops a fixed number of times based on a numeric counter and range (like a traditional for-loop). FOR EACH...NEXT iterates over an explicit list of values — often a comma-separated list or, most commonly, the result of FileList()/DirList() when looping over files or folders.`},
+      {q:`How do you loop over and load multiple files in a folder?`,
+       a:`Use FOR EACH vFile in FileList('lib://Connection/*.csv') NEXT, and inside the loop reference $(vFile) as the source path in a LOAD statement — this lets one script block dynamically load every file matching the pattern instead of writing a separate LOAD per file.`},
+      {q:`What does a SUB/CALL do and why use it?`,
+       a:`SUB defines a named, reusable block of script logic (optionally accepting parameters), and CALL executes it. It's used to avoid duplicating the same logic (like logging, error handling, or a repeated transformation) across multiple tabs or loop iterations, keeping the script maintainable.`},
+      {q:`How can you control script behavior when a load statement fails?`,
+       a:`ERRORMODE controls whether the script aborts on error (default) or continues (ERRORMODE 0) to be checked manually; combined with checking the ScriptError / ScriptErrorCount system variables after a risky statement, this lets a script log a failure and either skip that step gracefully or halt intentionally, which matters for unattended scheduled reloads.`}
+    ]
+  },
+  {
+    id:'h5', level:'hard', title:'Qlik Sense Enterprise Architecture, APIs & Multi-Node Deployment',
+    tagline:`Understand what happens behind the scenes at scale — services, nodes, and how external apps talk to Qlik.`,
+    concept:[
+      `Qlik Sense Enterprise runs as a set of core services: Proxy (authentication and session routing), Engine (the QIX calculation engine), Repository (metadata, apps, security rules — usually backed by PostgreSQL), and Scheduler (reload/task orchestration).`,
+      `A single-node deployment runs all services on one machine; a multi-node deployment splits them across a Central node (holds the repository database) and one or more Rim nodes (add engine/scheduler capacity), improving scalability and resilience.`,
+      `The Qlik Management Console (QMC) is the admin UI for managing apps, streams/spaces, users, data connections, tasks, and — critically — security rules that govern who can do what.`,
+      `Capability APIs (notably the Engine API over WebSocket) expose Qlik's functionality programmatically, which is what powers Mashups — custom web pages embedding live Qlik objects and selections outside the standard Hub UI.`,
+      `NPrinting is a companion Qlik product for generating and distributing pixel-perfect, scheduled reports (Word/Excel/PDF/PowerPoint) sourced from Qlik Sense app data, distinct from in-app Stories.`
+    ],
+    lab:{
+      scenario:`This is primarily conceptual/architectural — practice by designing and documenting a deployment.`,
+      steps:[
+        `Sketch a 3-node topology: 1 Central node + 2 Rim nodes, labeling which services (Proxy, Engine, Repository, Scheduler) run on each.`,
+        `In a QMC (or documentation if no Enterprise environment is available), create a security rule that grants a specific group read-only access to apps in one stream/space.`,
+        `Identify which service handles a user's login request first, and trace the request path through to the Engine actually opening an app.`,
+        `Outline the minimal Engine API call sequence (open doc, get object, get layout) a simple mashup would need to display one chart.`,
+        `Compare, in writing, when you'd reach for a Story versus an NPrinting scheduled report for the same stakeholder request.`
+      ]
+    },
+    questions:[
+      {q:`What are the roles of the Proxy, Engine, Repository, and Scheduler services?`,
+       a:`Proxy handles authentication, session management, and routes traffic to the right node/service. Engine is the QIX calculation engine that actually loads apps and computes selections/expressions. Repository stores and manages metadata — apps, users, security rules, tasks — typically in a PostgreSQL database. Scheduler triggers and manages reload and other tasks according to defined schedules.`},
+      {q:`What is the QMC and what do you manage there?`,
+       a:`The Qlik Management Console is the web-based administration interface for Qlik Sense Enterprise, used to manage users, apps, streams/spaces, data connections, reload tasks and schedules, licenses, nodes, and security rules that control access across the whole deployment.`},
+      {q:`What is a Mashup and which API powers it?`,
+       a:`A Mashup is a custom web page or application that embeds live Qlik Sense objects (charts, selections, KPIs) outside the standard Qlik Hub interface, typically built with the Capability APIs — most centrally the Engine API, accessed over WebSocket — to open apps, fetch objects, and react to selections programmatically.`},
+      {q:`How does multi-node deployment improve scalability, and what's the role of the Central node?`,
+       a:`Splitting Engine/Scheduler load across multiple Rim nodes lets a deployment handle more concurrent users and reload tasks in parallel than a single machine could, and adds resilience if one node goes down. The Central node is the one node that hosts the Repository database (the single source of truth for metadata and security), while Rim nodes add computational capacity and register back to that central repository.`}
+    ]
+  }
+];
+
+/* ============ STATE ============ */
+let mastered = new Set();
+let activeLevel = 'all';
+let currentTopicId = TOPICS[0].id;
+let openQA = {};
+let storageOk = true;
+
+const LEVEL_META = {
+  easy:{label:'Easy', className:'easy'},
+  medium:{label:'Medium', className:'medium'},
+  hard:{label:'Hard', className:'hard'}
+};
+
+const counts = {
+  easy: TOPICS.filter(t=>t.level==='easy').length,
+  medium: TOPICS.filter(t=>t.level==='medium').length,
+  hard: TOPICS.filter(t=>t.level==='hard').length,
+  total: TOPICS.length
+};
+
+/* ============ STORAGE ============ */
+async function loadProgress(){
+  try{
+    const res = await window.storage.get('qsz2h-mastered', false);
+    if(res && res.value){
+      const arr = JSON.parse(res.value);
+      mastered = new Set(arr);
+    }
+  }catch(e){
+    storageOk = true; // key simply doesn't exist yet — not a real failure
+  }
+}
+async function saveProgress(){
+  try{
+    await window.storage.set('qsz2h-mastered', JSON.stringify(Array.from(mastered)), false);
+    document.getElementById('saveNote').textContent = 'Progress saved to this browser.';
+  }catch(e){
+    document.getElementById('saveNote').textContent = 'Progress is only kept for this session (storage unavailable).';
+  }
+}
+
+/* ============ RENDER: SIDEBAR ============ */
+function renderSidebar(){
+  const root = document.getElementById('topicGroups');
+  root.innerHTML = '';
+  const levels = activeLevel === 'all' ? ['easy','medium','hard'] : [activeLevel];
+  levels.forEach(lvl=>{
+    const topics = TOPICS.filter(t=>t.level===lvl);
+    const masteredCount = topics.filter(t=>mastered.has(t.id)).length;
+    const head = document.createElement('div');
+    head.className = 'topic-group-head';
+    head.innerHTML = `<span>${LEVEL_META[lvl].label}</span><b>${masteredCount}/${topics.length}</b>`;
+    root.appendChild(head);
+    topics.forEach(t=>{
+      const btn = document.createElement('button');
+      btn.className = 'topic-item' + (t.id===currentTopicId ? ' active' : '') + (mastered.has(t.id) ? ' mastered' : '');
+      btn.innerHTML = `
+        <span class="status-dot"><svg viewBox="0 0 24 24"><polyline points="4,13 9,18 20,6"/></svg></span>
+        <span class="t-title">${t.title}</span>
+        <span class="diff-dot ${t.level}"></span>
+      `;
+      btn.addEventListener('click', ()=>{
+        currentTopicId = t.id;
+        openQA = {};
+        renderAll();
+        window.scrollTo({top:0, behavior:'smooth'});
+      });
+      root.appendChild(btn);
+    });
+  });
+}
+
+/* ============ RENDER: NAVBAR / KPIs ============ */
+function renderNav(){
+  const mEasy = TOPICS.filter(t=>t.level==='easy' && mastered.has(t.id)).length;
+  const mMedium = TOPICS.filter(t=>t.level==='medium' && mastered.has(t.id)).length;
+  const mHard = TOPICS.filter(t=>t.level==='hard' && mastered.has(t.id)).length;
+  const mTotal = mastered.size;
+
+  document.getElementById('kpiTotal').textContent = `${mTotal}/${counts.total}`;
+  document.getElementById('kpiEasy').textContent = `${mEasy}/${counts.easy}`;
+  document.getElementById('kpiMedium').textContent = `${mMedium}/${counts.medium}`;
+  document.getElementById('kpiHard').textContent = `${mHard}/${counts.hard}`;
+
+  const pct = counts.total ? Math.round((mTotal/counts.total)*100) : 0;
+  document.getElementById('heroFill').style.width = pct + '%';
+
+  const milestones = [
+    {id:'lblZero', threshold:0},
+    {id:'lblNovice', threshold:20},
+    {id:'lblPractitioner', threshold:45},
+    {id:'lblSpecialist', threshold:70},
+    {id:'lblHero', threshold:100}
+  ];
+  milestones.forEach(m=>{
+    const el = document.getElementById(m.id);
+    el.classList.toggle('hit', pct >= m.threshold);
+  });
+}
+
+/* ============ RENDER: LEVEL FILTERS ============ */
+function renderFilters(){
+  const buttons = document.querySelectorAll('#levelFilters button');
+  buttons.forEach(b=>{
+    b.classList.toggle('on', b.dataset.level === activeLevel);
+  });
+}
+
+/* ============ RENDER: MAIN SHEET ============ */
+function renderSheet(){
+  const t = TOPICS.find(x=>x.id===currentTopicId);
+  const root = document.getElementById('sheetRoot');
+  const idx = TOPICS.findIndex(x=>x.id===currentTopicId);
+  const prev = TOPICS[idx-1];
+  const next = TOPICS[idx+1];
+  const isMastered = mastered.has(t.id);
+  const meta = LEVEL_META[t.level];
+
+  root.innerHTML = `
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="eyebrow-row">
+          <span class="badge ${meta.className}">${meta.label}</span>
+          <span class="badge pos">Topic ${idx+1} of ${TOPICS.length}</span>
+        </div>
+        <h2>${t.title}</h2>
+        <p class="tagline">${t.tagline}</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label concept"><span class="dash"></span>Concept</div>
+        <ul class="concept-list">${t.concept.map(c=>`<li>${c}</li>`).join('')}</ul>
+      </div>
+
+      <div class="card">
+        <div class="card-label lab"><span class="dash"></span>Hands-on lab</div>
+        <div class="lab-scenario"><b>Scenario —</b> ${t.lab.scenario}</div>
+        <ol class="lab-steps">
+          ${t.lab.steps.map((s,i)=>`<li><span class="ln">${i+1}</span><span class="step-text">${s}</span></li>`).join('')}
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="card-label interview"><span class="dash"></span>Interview questions</div>
+        <div class="qa-list">
+          ${t.questions.map((qa,i)=>{
+            const key = t.id+'-'+i;
+            const isOpen = !!openQA[key];
+            return `
+            <div class="qa-item ${isOpen?'open':''}" data-key="${key}">
+              <button class="qa-q" data-key="${key}">
+                <span class="qnum">Q${i+1}</span>
+                <span>${qa.q}</span>
+                <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="qa-a"><div class="qa-a-inner">${qa.a}</div></div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button class="master-btn ${isMastered?'done':''}" id="masterBtn">
+          <svg viewBox="0 0 24 24"><polyline points="4,13 9,18 20,6"/></svg>
+          ${isMastered ? 'Mastered' : 'Mark as mastered'}
+        </button>
+        <div class="nav-arrows">
+          <button id="prevBtn" ${prev?'':'disabled'}>&larr; ${prev ? prev.title.slice(0,22)+(prev.title.length>22?'…':'') : 'Start'}</button>
+          <button id="nextBtn" ${next?'':'disabled'}>${next ? next.title.slice(0,22)+(next.title.length>22?'…':'') : 'End'} &rarr;</button>
+        </div>
+      </div>
+      <div class="save-note" id="saveNote">&nbsp;</div>
+    </div>
+  `;
+
+  document.getElementById('masterBtn').addEventListener('click', async ()=>{
+    if(mastered.has(t.id)) mastered.delete(t.id); else mastered.add(t.id);
+    await saveProgress();
+    renderAll();
+  });
+  if(prev){
+    document.getElementById('prevBtn').addEventListener('click', ()=>{ currentTopicId = prev.id; openQA={}; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); });
+  }
+  if(next){
+    document.getElementById('nextBtn').addEventListener('click', ()=>{ currentTopicId = next.id; openQA={}; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); });
+  }
+  root.querySelectorAll('.qa-q').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const key = btn.dataset.key;
+      openQA[key] = !openQA[key];
+      renderSheet();
+    });
+  });
+}
+
+/* ============ RENDER ALL ============ */
+function renderAll(){
+  renderNav();
+  renderFilters();
+  renderSidebar();
+  renderSheet();
+}
+
+/* ============ EVENTS ============ */
+document.getElementById('levelFilters').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  activeLevel = btn.dataset.level;
+  renderAll();
+});
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(mastered.size === 0) return;
+  const ok = confirm('Reset all progress? This clears every topic marked as mastered.');
+  if(!ok) return;
+  mastered = new Set();
+  await saveProgress();
+  renderAll();
+});
+
+/* ============ INIT ============ */
+(async function init(){
+  await loadProgress();
+  renderAll();
+})();
+</script>
+</body>
+</html>
